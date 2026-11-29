@@ -20,12 +20,7 @@ public partial class AccessLogParser : LogParserBase
         var timestamp = ParseAccessTime(m.Groups["time"].Value, line);
         var status = int.Parse(m.Groups["status"].Value);
 
-        var level = status switch
-        {
-            >= 500 => LogLevel.Error,
-            >= 400 => LogLevel.Warn,
-            _ => LogLevel.Info
-        };
+        var level = LevelFromStatus(status);
 
         var fields = new Dictionary<string, string>
         {

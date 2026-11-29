@@ -41,4 +41,17 @@ public class LogReaderTests
         Assert.Equal("Unhandled exception\nSystem.InvalidOperationException: Boom\n   at MyApp.Run()", entries[0].Message);
         Assert.Equal("next", entries[1].Message);
     }
+
+    [Fact]
+    public void StreamEntries_SkipsDirectivesWithoutReportingThem()
+    {
+        var text = "#Software: IIS\n#Fields: date time cs-method cs-uri-stem sc-status\n2026-11-21 16:00:01 GET /a 200\n2026-11-21 16:00:02 GET /b 404";
+        var bad = new List<string>();
+
+        var entries = LogReader.StreamEntries(new StringReader(text), new IisLogParser(), bad.Add).ToList();
+
+        Assert.Equal(2, entries.Count);
+        Assert.Empty(bad);
+        Assert.Equal(LogLevel.Warn, entries[1].Level);
+    }
 }

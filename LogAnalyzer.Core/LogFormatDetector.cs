@@ -19,6 +19,28 @@ public static class LogFormatDetector
         }
     }
 
+    private static int CountHits(ILogParser parser, List<string> sample)
+    {
+        var hits = 0;
+        foreach (var line in sample)
+        {
+            if (parser.TryHandleDirective(line))
+                continue;
+
+            try
+            {
+                parser.Parse(line);
+                hits++;
+            }
+            catch (LogParseException)
+            {
+                // not this parser's format, so it simply doesn't score
+            }
+        }
+
+        return hits;
+    }
+
     public static ILogParser Detect(IEnumerable<string> lines)
     {
         var sample = lines
@@ -31,11 +53,12 @@ public static class LogFormatDetector
           new SerilogJsonParser(),
           new JsonLogParser(),
           new AccessLogParser(),
+          new IisLogParser(),
           new PlainTextLogParser(),
         ];
 
         var (bestParser, bestHits) = candidates
-            .Select(parser => (Parser: parser, Hits: sample.Count(line => Parses(parser, line))))
+            .Select(parser => (Parser: parser, Hits: CountHits(parser, sample)))
             .OrderByDescending(x => x.Hits)
             .First();
 

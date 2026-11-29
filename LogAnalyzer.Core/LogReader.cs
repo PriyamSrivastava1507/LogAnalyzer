@@ -53,6 +53,9 @@ public static class LogReader
     {
         foreach (var record in GroupRecords(reader, parser))
         {
+            if (parser.TryHandleDirective(record))
+                continue;
+
             LogEntry entry;
             try
             {

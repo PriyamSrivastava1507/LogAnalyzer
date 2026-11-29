@@ -13,6 +13,8 @@ public abstract class LogParserBase : ILogParser
 
     public virtual bool IsRecordStart(string line) => true;
 
+    public virtual bool TryHandleDirective(string line) => false;
+
     protected static LogLevel ParseLevel(string text, string line)
     {
         if (!Enum.TryParse<LogLevel>(text, ignoreCase: true, out var level) || !Enum.IsDefined(level))
@@ -28,4 +30,12 @@ public abstract class LogParserBase : ILogParser
 
         return timestamp;
     }
+
+    protected static LogLevel LevelFromStatus(int status) =>
+        status switch
+        {
+            >= 500 => LogLevel.Error,
+            >= 400 => LogLevel.Warn,
+            _ => LogLevel.Info
+        };
 }
