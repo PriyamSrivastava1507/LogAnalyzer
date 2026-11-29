@@ -33,7 +33,7 @@ public partial class SerilogJsonParser : LogParserBase
             using var doc = JsonDocument.Parse(line);
             var root = doc.RootElement;
 
-            var timestamp = ParseTimeStamp(root.GetProperty("@t").GetString() ?? "", line);
+            var timestamp = ParseTimestamp(root.GetProperty("@t").GetString() ?? "", line);
             var level = MapLevel(root.TryGetProperty("@l", out var l) ? l.GetString() : null, line);
 
             string? message;

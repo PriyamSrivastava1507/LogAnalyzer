@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
 namespace LogAnalyzer.Core;
@@ -9,17 +10,33 @@ public partial class PlainTextLogParser : LogParserBase
 
     public override bool IsRecordStart(string line) => RecordStart().IsMatch(line);
 
-    public override LogEntry Parse(string line)
+    public override bool TryParse(string line, [NotNullWhen(true)] out LogEntry? entry, [NotNullWhen(false)] out string? error)
     {
+        entry = null;
+
         var parts = line.Split(' ', 5);
-
         if (parts.Length < 5)
-            throw new LogParseException("Expected 5 parts: date, time, level, source, message.", line);
+        {
+            error = "Expected 5 parts: date, time, level, source, message.";
+            return false;
+        }
 
-        var timestamp = ParseTimeStamp($"{parts[0]} {parts[1]}", line);
+        if (!TryParseTimestamp($"{parts[0]} {parts[1]}", out var timestamp))
+        {
+            error = $"Invalid timestamp: '{parts[0]} {parts[1]}'.";
+            return false;
+        }
 
-        var level = ParseLevel(parts[2], line);
+        if (!TryParseLevel(parts[2], out var level))
+        {
+            error = $"Unknown log level: '{parts[2]}'.";
+            return false;
+        }
 
-        return new LogEntry(timestamp, level, parts[3], parts[4]);
+        entry = new LogEntry(timestamp, level, parts[3], parts[4]);
+        error = null;
+        return true;
     }
+
+    public override LogEntry Parse(string line) => ParseOrThrow(line);
 }

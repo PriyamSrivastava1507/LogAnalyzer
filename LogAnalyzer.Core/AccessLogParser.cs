@@ -1,26 +1,47 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace LogAnalyzer.Core;
 
-//Here partial class means that the class code is broken up and is in different places, same with partial function, you have given the definition here but the actual code is in different file
-//GeneratedRegex is used to create the regular expression at compile time instead of runtime, benefits are that, if the regular expression is invalid the build will fail at compilation which helps in early detection also better performance.
-//GeneratedRegex need to be used with partial, because the code for regex is added to the method during build time in a seperate location or file.
 public partial class AccessLogParser : LogParserBase
 {
     [GeneratedRegex("""^(?<ip>\S+) \S+ (?<user>\S+) \[(?<time>[^\]]+)\] "(?<method>\S+) (?<path>\S+)[^"]*" (?<status>\d{3}) (?<bytes>\S+)(?: "(?<referer>[^"]*)" "(?<agent>[^"]*)")?$""")]
     private static partial Regex AccessLine();
 
-    public override LogEntry Parse(string line)
+    private static bool TryParseAccessTime(string text, out DateTimeOffset timestamp)
     {
+        timestamp = default;
+        var parts = text.Split(' ');
+
+        return parts.Length == 2
+            && parts[1].Length == 5
+            && DateTimeOffset.TryParseExact(
+                $"{parts[0]} {parts[1][..3]}:{parts[1][3..]}",
+                "dd/MMM/yyyy:HH:mm:ss zzz",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out timestamp);
+    }
+
+    public override bool TryParse(string line, [NotNullWhen(true)] out LogEntry? entry, [NotNullWhen(false)] out string? error)
+    {
+        entry = null;
+
         var m = AccessLine().Match(line);
         if (!m.Success)
-            throw new LogParseException("Not a valid access log line.", line);
+        {
+            error = "Not a valid access log line.";
+            return false;
+        }
 
-        var timestamp = ParseAccessTime(m.Groups["time"].Value, line);
+        if (!TryParseAccessTime(m.Groups["time"].Value, out var timestamp))
+        {
+            error = $"Invalid access-log timestamp: '{m.Groups["time"].Value}'.";
+            return false;
+        }
+
         var status = int.Parse(m.Groups["status"].Value);
-
-        var level = LevelFromStatus(status);
 
         var fields = new Dictionary<string, string>
         {
@@ -34,23 +55,10 @@ public partial class AccessLogParser : LogParserBase
             fields["userAgent"] = m.Groups["agent"].Value;
 
         var message = $"{m.Groups["method"].Value} {m.Groups["path"].Value} {status}";
-        return new LogEntry(timestamp, level, "access", message, fields);
+        entry = new LogEntry(timestamp, LevelFromStatus(status), "access", message, fields);
+        error = null;
+        return true;
     }
 
-    private static DateTimeOffset ParseAccessTime(string text, string line)
-    {
-        var parts = text.Split(' ');
-        if (parts.Length != 2 || parts[1].Length != 5
-            || !DateTimeOffset.TryParseExact(
-                $"{parts[0]} {parts[1][..3]}:{parts[1][3..]}",
-                "dd/MMM/yyyy:HH:mm:ss zzz",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out var timestamp))
-        {
-            throw new LogParseException($"Invalid access-log timestamp: '{text}'.", line);
-        }
-
-        return timestamp;
-    }
+    public override LogEntry Parse(string line) => ParseOrThrow(line);
 }

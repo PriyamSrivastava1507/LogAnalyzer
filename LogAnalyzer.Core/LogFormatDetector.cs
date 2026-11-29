@@ -27,15 +27,8 @@ public static class LogFormatDetector
             if (parser.TryHandleDirective(line))
                 continue;
 
-            try
-            {
-                parser.Parse(line);
+            if (parser.TryParse(line, out _, out _))
                 hits++;
-            }
-            catch (LogParseException)
-            {
-                // not this parser's format, so it simply doesn't score
-            }
         }
 
         return hits;

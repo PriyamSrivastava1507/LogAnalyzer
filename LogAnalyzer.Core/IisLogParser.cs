@@ -56,7 +56,7 @@ public class IisLogParser : LogParserBase
         if (!row.TryGetValue("date", out var date) || !row.TryGetValue("time", out var time))
             throw new LogParseException("Missing date or time column.", line);
 
-        var timestamp = ParseTimeStamp($"{date} {time}", line);
+        var timestamp = ParseTimestamp($"{date} {time}", line);
 
         var level = int.TryParse(row.GetValueOrDefault("sc-status"), out var status)
             ? LevelFromStatus(status)

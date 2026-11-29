@@ -56,14 +56,9 @@ public static class LogReader
             if (parser.TryHandleDirective(record))
                 continue;
 
-            LogEntry entry;
-            try
+            if (!parser.TryParse(record, out var entry, out _))
             {
-                entry = parser.Parse(record);
-            }
-            catch (LogParseException ex)
-            {
-                onBadLine?.Invoke(ex.Line);
+                onBadLine?.Invoke(record);
                 continue;
             }
 

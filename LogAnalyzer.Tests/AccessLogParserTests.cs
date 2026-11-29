@@ -34,4 +34,14 @@ public class AccessLogParserTests
     {
         Assert.Throws<LogParseException>(() => _parser.Parse("this is not an access line"));
     }
+
+    [Fact]
+    public void TryParse_BadLine_ReturnsFalse()
+    {
+        var ok = _parser.TryParse("this is not an access line", out var entry, out var error);
+
+        Assert.False(ok);
+        Assert.Null(entry);
+        Assert.NotNull(error);
+    }
 }

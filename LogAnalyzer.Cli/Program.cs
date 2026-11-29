@@ -1,4 +1,5 @@
-﻿using LogAnalyzer.Cli;
+﻿using System.Diagnostics;
+using LogAnalyzer.Cli;
 using LogAnalyzer.Core;
 
 var criticalSources = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -86,3 +87,21 @@ Console.WriteLine();
 Console.WriteLine($"Single-pass summary of sample.log: {summary.Total} entries, {badInStream} bad lines");
 foreach (var (level, count) in summary.ByLevel.OrderByDescending(kv => kv.Value))
     Console.WriteLine($"  {level}: {count}");
+
+var junkParser = new PlainTextLogParser();
+const int attempts = 20_000;
+
+var sw = Stopwatch.StartNew();
+for (var i = 0; i < attempts; i++)
+{
+    try { junkParser.Parse("garbage"); }
+    catch (LogParseException) { }
+}
+sw.Stop();
+Console.WriteLine($"Parse + catch: {sw.ElapsedMilliseconds} ms for {attempts} bad lines");
+
+sw.Restart();
+for (var i = 0; i < attempts; i++)
+    junkParser.TryParse("garbage", out _, out _);
+sw.Stop();
+Console.WriteLine($"TryParse:      {sw.ElapsedMilliseconds} ms for {attempts} bad lines");

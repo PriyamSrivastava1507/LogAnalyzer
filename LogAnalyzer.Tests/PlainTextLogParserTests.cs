@@ -47,4 +47,27 @@ public class PlainTextLogParserTests
     {
         Assert.Equal(expected, _parser.IsRecordStart(line));
     }
+
+    [Fact]
+    public void TryParse_ValidLine_ReturnsTrueWithEntry()
+    {
+        var ok = _parser.TryParse("2026-11-21 10:42:13 ERROR Api Login failed", out var entry, out var error);
+
+        Assert.True(ok);
+        Assert.Null(error);
+        Assert.Equal("Login failed", entry!.Message);
+    }
+
+    [Theory]
+    [InlineData("hello", "Expected 5 parts")]
+    [InlineData("not-a-date 10:42:13 INFO Db Connected", "Invalid timestamp")]
+    [InlineData("2026-11-21 10:42:13 BOGUS Api x", "Unknown log level")]
+    public void TryParse_BadLine_ReturnsFalseWithError(string line, string expectedError)
+    {
+        var ok = _parser.TryParse(line, out var entry, out var error);
+
+        Assert.False(ok);
+        Assert.Null(entry);
+        Assert.Contains(expectedError, error);
+    }
 }
