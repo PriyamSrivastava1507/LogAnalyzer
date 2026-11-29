@@ -47,6 +47,7 @@ public static class LogFormatDetector
           new JsonLogParser(),
           new AccessLogParser(),
           new IisLogParser(),
+          new MelConsoleParser(),
           new PlainTextLogParser(),
         ];
 
