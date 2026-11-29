@@ -88,20 +88,19 @@ Console.WriteLine($"Single-pass summary of sample.log: {summary.Total} entries, 
 foreach (var (level, count) in summary.ByLevel.OrderByDescending(kv => kv.Value))
     Console.WriteLine($"  {level}: {count}");
 
-var junkParser = new PlainTextLogParser();
+var jsonParser = new JsonLogParser();
 const int attempts = 20_000;
 
-var sw = Stopwatch.StartNew();
-for (var i = 0; i < attempts; i++)
+foreach (var (label, sample) in new[]
 {
-    try { junkParser.Parse("garbage"); }
-    catch (LogParseException) { }
+    ("not json", "not json"),
+    ("wrong type", """{"timestamp":123,"level":"info","source":"Api","message":"x"}"""),
+    ("malformed json", """{"timestamp":""")
+})
+{
+    var sw = Stopwatch.StartNew();
+    for (var i = 0; i < attempts; i++)
+        jsonParser.TryParse(sample, out _, out _);
+    sw.Stop();
+    Console.WriteLine($"{label,-15} {sw.ElapsedMilliseconds} ms for {attempts} bad lines");
 }
-sw.Stop();
-Console.WriteLine($"Parse + catch: {sw.ElapsedMilliseconds} ms for {attempts} bad lines");
-
-sw.Restart();
-for (var i = 0; i < attempts; i++)
-    junkParser.TryParse("garbage", out _, out _);
-sw.Stop();
-Console.WriteLine($"TryParse:      {sw.ElapsedMilliseconds} ms for {attempts} bad lines");

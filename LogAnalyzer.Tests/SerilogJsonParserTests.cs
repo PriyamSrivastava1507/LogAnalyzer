@@ -79,4 +79,14 @@ public class SerilogJsonParserTests
 
         Assert.Equal("User 7 (rendered)", entry.Message);
     }
+
+    [Fact]
+    public void TryParse_UnknownLevel_ReturnsFalse()
+    {
+        var ok = _parser.TryParse("""{"@t":"2026-11-21T14:00:00Z","@l":"Nope","@mt":"x"}""", out var entry, out var error);
+
+        Assert.False(ok);
+        Assert.Null(entry);
+        Assert.Contains("Unknown Serilog level", error);
+    }
 }

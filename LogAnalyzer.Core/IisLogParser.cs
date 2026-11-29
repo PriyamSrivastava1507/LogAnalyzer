@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace LogAnalyzer.Core;
 
 public class IisLogParser : LogParserBase
@@ -40,23 +42,38 @@ public class IisLogParser : LogParserBase
         return true;
     }
 
-    public override LogEntry Parse(string line)
+    public override bool TryParse(string line, [NotNullWhen(true)] out LogEntry? entry, [NotNullWhen(false)] out string? error)
     {
+        entry = null;
+
         if (_fields is null)
-            throw new LogParseException("No #Fields directive seen before this line.", line);
+        {
+            error = "No #Fields directive seen before this line.";
+            return false;
+        }
 
         var values = line.Split(' ');
         if (values.Length != _fields.Length)
-            throw new LogParseException($"Expected {_fields.Length} columns but found {values.Length}.", line);
+        {
+            error = $"Expected {_fields.Length} columns but found {values.Length}.";
+            return false;
+        }
 
         var row = new Dictionary<string, string>();
         for (var i = 0; i < _fields.Length; i++)
             row[_fields[i]] = values[i];
 
         if (!row.TryGetValue("date", out var date) || !row.TryGetValue("time", out var time))
-            throw new LogParseException("Missing date or time column.", line);
+        {
+            error = "Missing date or time column.";
+            return false;
+        }
 
-        var timestamp = ParseTimestamp($"{date} {time}", line);
+        if (!TryParseTimestamp($"{date} {time}", out var timestamp))
+        {
+            error = $"Invalid timestamp: '{date} {time}'.";
+            return false;
+        }
 
         var level = int.TryParse(row.GetValueOrDefault("sc-status"), out var status)
             ? LevelFromStatus(status)
@@ -64,6 +81,8 @@ public class IisLogParser : LogParserBase
 
         var message = $"{row.GetValueOrDefault("cs-method")} {row.GetValueOrDefault("cs-uri-stem")} {row.GetValueOrDefault("sc-status")}".Trim();
 
-        return new LogEntry(timestamp, level, "iis", message, BuildFields(row));
+        entry = new LogEntry(timestamp, level, "iis", message, BuildFields(row));
+        error = null;
+        return true;
     }
 }

@@ -59,6 +59,4 @@ public partial class AccessLogParser : LogParserBase
         error = null;
         return true;
     }
-
-    public override LogEntry Parse(string line) => ParseOrThrow(line);
 }

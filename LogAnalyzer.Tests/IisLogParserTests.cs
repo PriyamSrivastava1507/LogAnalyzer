@@ -63,4 +63,13 @@ public class IisLogParserTests
 
         Assert.IsType<IisLogParser>(parser);
     }
+
+    [Fact]
+    public void TryParse_WithoutDirective_ReturnsFalse()
+    {
+        var ok = new IisLogParser().TryParse("2026-11-21 16:00:05 10.0.0.4 GET / - 443 - 1.1.1.1 ua 200 0 0 5", out _, out var error);
+
+        Assert.False(ok);
+        Assert.Contains("#Fields", error);
+    }
 }

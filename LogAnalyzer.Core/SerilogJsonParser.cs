@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -5,16 +6,22 @@ namespace LogAnalyzer.Core;
 
 public partial class SerilogJsonParser : LogParserBase
 {
-    private static LogLevel MapLevel(string? text, string line) => text switch
+    private static bool TryMapLevel(string? text, out LogLevel level)
     {
-        null => LogLevel.Info,
-        "Verbose" or "Debug" => LogLevel.Debug,
-        "Information" => LogLevel.Info,
-        "Warning" => LogLevel.Warn,
-        "Error" => LogLevel.Error,
-        "Fatal" => LogLevel.Fatal,
-        _ => throw new LogParseException($"Unknown Serilog level: '{text}'.", line)
-    };
+        LogLevel? mapped = text switch
+        {
+            null => LogLevel.Info,
+            "Verbose" or "Debug" => LogLevel.Debug,
+            "Information" => LogLevel.Info,
+            "Warning" => LogLevel.Warn,
+            "Error" => LogLevel.Error,
+            "Fatal" => LogLevel.Fatal,
+            _ => null
+        };
+
+        level = mapped ?? default;
+        return mapped is not null;
+    }
 
     [GeneratedRegex(@"\{(?<name>[@$]?\w+)(?:[,:][^}]*)?\}")]
     private static partial Regex TemplateToken();
@@ -26,43 +33,61 @@ public partial class SerilogJsonParser : LogParserBase
             return root.TryGetProperty(name, out var value) ? value.ToString() : match.Value;
         });
 
-    public override LogEntry Parse(string line)
+    private static Dictionary<string, string>? CollectFields(JsonElement root)
     {
-        try
+        var fields = new Dictionary<string, string>();
+        foreach (var property in root.EnumerateObject())
         {
-            using var doc = JsonDocument.Parse(line);
-            var root = doc.RootElement;
+            if (property.Name.StartsWith('@') || property.Name == "SourceContext")
+                continue;
 
-            var timestamp = ParseTimestamp(root.GetProperty("@t").GetString() ?? "", line);
-            var level = MapLevel(root.TryGetProperty("@l", out var l) ? l.GetString() : null, line);
+            fields[property.Name] = property.Value.ToString();
+        }
 
-            string? message;
-            if (root.TryGetProperty("@m", out var rendered))
-                message = rendered.GetString();
-            else if (root.TryGetProperty("@mt", out var template))
-                message = RenderTemplate(template.GetString() ?? "", root);
-            else
-                message = null;
+        if (root.TryGetProperty("@x", out var exception) && exception.ValueKind == JsonValueKind.String)
+            fields["exception"] = exception.GetString() ?? "";
 
-            var source = root.TryGetProperty("SourceContext", out var context) ? context.GetString() : null;
+        return fields.Count > 0 ? fields : null;
+    }
 
-            var fields = new Dictionary<string, string>();
-            foreach (var property in root.EnumerateObject())
+    public override bool TryParse(string line, [NotNullWhen(true)] out LogEntry? entry, [NotNullWhen(false)] out string? error)
+    {
+        entry = null;
+
+        if (!JsonLines.TryParseObject(line, out var document, out error))
+            return false;
+
+        using (document)
+        {
+            var root = document.RootElement;
+
+            if (!JsonLines.TryGetRequiredString(root, "@t", out var timestampText)
+                || !TryParseTimestamp(timestampText, out var timestamp))
             {
-                if (property.Name.StartsWith('@') || property.Name == "SourceContext")
-                    continue;
-
-                fields[property.Name] = property.Value.ToString();
+                error = "Missing or invalid '@t' timestamp.";
+                return false;
             }
 
-            if (root.TryGetProperty("@x", out var exception))
-                fields["exception"] = exception.GetString() ?? "";
+            if (!JsonLines.TryGetOptionalString(root, "@l", out var levelText)
+                || !TryMapLevel(levelText, out var level))
+            {
+                error = $"Unknown Serilog level: '{levelText}'.";
+                return false;
+            }
 
-            return new LogEntry(timestamp, level, source ?? "serilog", message ?? "", fields.Count > 0 ? fields : null);
-        }
-        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
-        {
-            throw new LogParseException($"Invalid Serilog JSON line: {ex.Message}", line);
+            if (!JsonLines.TryGetOptionalString(root, "@m", out var rendered)
+                || !JsonLines.TryGetOptionalString(root, "@mt", out var template)
+                || !JsonLines.TryGetOptionalString(root, "SourceContext", out var source))
+            {
+                error = "'@m', '@mt' and 'SourceContext' must be text when present.";
+                return false;
+            }
+
+            var message = rendered ?? (template is null ? "" : RenderTemplate(template, root));
+
+            entry = new LogEntry(timestamp, level, source ?? "serilog", message, CollectFields(root));
+            error = null;
+            return true;
         }
     }
 }

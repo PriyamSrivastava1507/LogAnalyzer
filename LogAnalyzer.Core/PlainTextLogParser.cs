@@ -38,5 +38,4 @@ public partial class PlainTextLogParser : LogParserBase
         return true;
     }
 
-    public override LogEntry Parse(string line) => ParseOrThrow(line);
 }

@@ -1,41 +1,59 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 namespace LogAnalyzer.Core;
 
 public class JsonLogParser : LogParserBase
 {
-    public override LogEntry Parse(string line)
+    private static Dictionary<string, string>? CollectExtraFields(JsonElement root)
     {
-        try
+        var fields = new Dictionary<string, string>();
+        foreach (var property in root.EnumerateObject())
         {
-            //similar to a context manager in python
-            //automatically free resources when the var is no longer used
-            //also JsonDocument reads a line, and then create a tree, like we see in DOM
-            using var doc = JsonDocument.Parse(line);
-            //here root means the top element
-            var root = doc.RootElement;
+            if (property.Name is "timestamp" or "level" or "source" or "message")
+                continue;
 
-            var timestamp = ParseTimestamp(root.GetProperty("timestamp").GetString() ?? "", line);
-            var levelText = root.GetProperty("level").GetString() ?? "";
-            var source = root.GetProperty("source").GetString() ?? "";
-            var message = root.GetProperty("message").GetString() ?? "";
+            fields[property.Name] = property.Value.ToString();
+        }
 
-            var level = ParseLevel(levelText, line);
+        return fields.Count > 0 ? fields : null;
+    }
 
-            var fields = new Dictionary<string, string>();
-            foreach (var property in root.EnumerateObject())
+    public override bool TryParse(string line, [NotNullWhen(true)] out LogEntry? entry, [NotNullWhen(false)] out string? error)
+    {
+        entry = null;
+
+        if (!JsonLines.TryParseObject(line, out var document, out error))
+            return false;
+
+        using (document)
+        {
+            var root = document.RootElement;
+
+            if (!JsonLines.TryGetRequiredString(root, "timestamp", out var timestampText)
+                || !JsonLines.TryGetRequiredString(root, "level", out var levelText)
+                || !JsonLines.TryGetRequiredString(root, "source", out var source)
+                || !JsonLines.TryGetRequiredString(root, "message", out var message))
             {
-                if (property.Name is "timestamp" or "level" or "source" or "message")
-                    continue;
-
-                fields[property.Name] = property.Value.ToString();
+                error = "Missing or non-text required field (timestamp, level, source, message).";
+                return false;
             }
 
-            return new LogEntry(timestamp, level, source, message, fields.Count > 0 ? fields : null);
-        }
-        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
-        {
-            throw new LogParseException($"Invalid JSON log line: {ex.Message}", line);
+            if (!TryParseTimestamp(timestampText, out var timestamp))
+            {
+                error = $"Invalid timestamp: '{timestampText}'.";
+                return false;
+            }
+
+            if (!TryParseLevel(levelText, out var level))
+            {
+                error = $"Unknown log level: '{levelText}'.";
+                return false;
+            }
+
+            entry = new LogEntry(timestamp, level, source, message, CollectExtraFields(root));
+            error = null;
+            return true;
         }
     }
 }
