@@ -54,4 +54,15 @@ public class LogReaderTests
         Assert.Empty(bad);
         Assert.Equal(LogLevel.Warn, entries[1].Level);
     }
+
+    [Fact]
+    public void StreamEntries_ParsesColoredMelOutput()
+    {
+        var text = "\u001b[40m\u001b[32minfo\u001b[39m\u001b[22m\u001b[49m: MyApp.Svc[0]\n      Colored hello";
+
+        var entries = LogReader.StreamEntries(new StringReader(text), new MelConsoleParser()).ToList();
+
+        Assert.Single(entries);
+        Assert.Equal("Colored hello", entries[0].Message);
+    }
 }

@@ -37,4 +37,12 @@ public class LogFormatDetectorTests
         Assert.IsType<PlainTextLogParser>(LogFormatDetector.Detect(["garbage", "more garbage"]));
         Assert.IsType<PlainTextLogParser>(LogFormatDetector.Detect([]));
     }
+
+    [Fact]
+    public void Detect_SeesThroughColorCodes()
+    {
+        var parser = LogFormatDetector.Detect(["\u001b[32minfo\u001b[39m: MyApp.Svc[0]", "      hello"]);
+
+        Assert.IsType<MelConsoleParser>(parser);
+    }
 }

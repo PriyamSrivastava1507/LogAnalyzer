@@ -37,6 +37,7 @@ public static class LogFormatDetector
     public static ILogParser Detect(IEnumerable<string> lines)
     {
         var sample = lines
+        .Select(AnsiText.Strip)
         .Where(l => !string.IsNullOrWhiteSpace(l))
         .Take(SampleSize)
         .ToList();

@@ -20,8 +20,10 @@ public static class LogReader
     {
         string? current = null;
 
-        while (reader.ReadLine() is { } line)
+        while (reader.ReadLine() is { } rawLine)
         {
+            var line = AnsiText.Strip(rawLine);
+
             if (string.IsNullOrWhiteSpace(line))
                 continue;
 
