@@ -88,19 +88,3 @@ Console.WriteLine($"Single-pass summary of sample.log: {summary.Total} entries, 
 foreach (var (level, count) in summary.ByLevel.OrderByDescending(kv => kv.Value))
     Console.WriteLine($"  {level}: {count}");
 
-var jsonParser = new JsonLogParser();
-const int attempts = 20_000;
-
-foreach (var (label, sample) in new[]
-{
-    ("not json", "not json"),
-    ("wrong type", """{"timestamp":123,"level":"info","source":"Api","message":"x"}"""),
-    ("malformed json", """{"timestamp":""")
-})
-{
-    var sw = Stopwatch.StartNew();
-    for (var i = 0; i < attempts; i++)
-        jsonParser.TryParse(sample, out _, out _);
-    sw.Stop();
-    Console.WriteLine($"{label,-15} {sw.ElapsedMilliseconds} ms for {attempts} bad lines");
-}
