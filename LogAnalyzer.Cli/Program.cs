@@ -58,8 +58,8 @@ foreach (var (source, count) in allEntries.CountBySelector(e => e.Source))
 
 Console.WriteLine();
 Console.WriteLine("Entries by hour (all files):");
-foreach (var (hour, count) in allEntries.CountBySelector(e => e.TimeStamp.Hour))
-    Console.WriteLine($"  {hour}: {count}");
+foreach (var (hour, count) in allEntries.CountBySelector(e => e.TimeStamp?.Hour))
+    Console.WriteLine($"  {hour?.ToString() ?? "unknown"}: {count}");
 
 Console.WriteLine();
 Console.WriteLine("Warnings and above (all files):");

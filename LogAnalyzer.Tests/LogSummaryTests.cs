@@ -42,4 +42,20 @@ public class LogSummaryTests
 
         Assert.Equal(1, passes);
     }
+
+    [Fact]
+    public void Summarize_CountsEntriesWithoutTimestampSeparately()
+    {
+        var entries = new[]
+        {
+            Entry(10, LogLevel.Info, "Api"),
+            new LogEntry(null, LogLevel.Warn, "Db", "no time")
+        };
+
+        var summary = entries.Summarize();
+
+        Assert.Equal(2, summary.Total);
+        Assert.Equal(1, summary.UnknownTime);
+        Assert.Single(summary.ByHour);
+    }
 }
