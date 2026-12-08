@@ -63,4 +63,16 @@ public class ErrorTemplatesTests
         Assert.Equal(At(10, 0), top.FirstSeen);
         Assert.Equal(At(10, 0), top.LastSeen);
     }
+
+    [Fact]
+    public void Add_TreatsSourceNamesCaseInsensitively()
+    {
+        var templates = new ErrorTemplates();
+        templates.Add(Entry("Db", "Timeout after 31ms", At(10, 0)));
+        templates.Add(Entry("db", "Timeout after 52ms", At(10, 5)));
+
+        var top = Assert.Single(templates.Top(5));
+        Assert.Equal(2, top.Count);
+        Assert.Equal("Db", top.Source);
+    }
 }

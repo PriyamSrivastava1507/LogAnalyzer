@@ -12,6 +12,12 @@ public class MessageTemplateTests
     [InlineData("Eviction rate high: 69%", "Eviction rate high: <n>%")]
     [InlineData("GET /api/orders/12345 took 3.5s", "GET /api/orders/<n> took <n>s")]
     [InlineData("Plain message", "Plain message")]
+    [InlineData("Mail to ana.k+test@example.com failed", "Mail to <email> failed")]
+    [InlineData("Failed for user 'ana' on \"node-7\"", "Failed for user <str> on <str>")]
+    [InlineData("Handle 0x1F3A failed", "Handle <hex> failed")]
+    [InlineData("Trace 4bf92f3577b34da6a3ce929d0e0e4736 started", "Trace <hex> started")]
+    [InlineData("User's order isn't ready", "User's order isn't ready")]
+    [InlineData("Processed 12345678901234567 rows", "Processed <n> rows")]
     public void Normalize_ReplacesVariableParts(string message, string expected)
     {
         Assert.Equal(expected, MessageTemplate.Normalize(message));

@@ -6,12 +6,23 @@ public sealed record TemplateInfo(
     string Example,
     int Count,
     DateTimeOffset? FirstSeen,
-    DateTimeOffset? LastSeen
-);
+    DateTimeOffset? LastSeen);
 
 public sealed class ErrorTemplates(int maxTemplates = 1000)
 {
-    private readonly Dictionary<(string Source, string Template), TemplateInfo> _templates = [];
+    private sealed class KeyComparer : IEqualityComparer<(string Source, string Template)>
+    {
+        public bool Equals((string Source, string Template) x, (string Source, string Template) y) =>
+            string.Equals(x.Source, y.Source, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(x.Template, y.Template, StringComparison.Ordinal);
+
+        public int GetHashCode((string Source, string Template) key) =>
+            HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(key.Source),
+                StringComparer.Ordinal.GetHashCode(key.Template));
+    }
+
+    private readonly Dictionary<(string Source, string Template), TemplateInfo> _templates = new(new KeyComparer());
 
     public int DistinctCount => _templates.Count;
 
@@ -39,16 +50,13 @@ public sealed class ErrorTemplates(int maxTemplates = 1000)
         }
         else if (_templates.Count < maxTemplates)
         {
-
             _templates[key] = new TemplateInfo(
-                entry.Source, template, MessageTemplate.FirstLine(entry.Message), 1, entry.TimeStamp, entry.TimeStamp
-            );
+                entry.Source, template, MessageTemplate.FirstLine(entry.Message), 1, entry.TimeStamp, entry.TimeStamp);
         }
         else
         {
             Overflow++;
         }
-
     }
 
     public IEnumerable<TemplateInfo> Top(int count) =>
