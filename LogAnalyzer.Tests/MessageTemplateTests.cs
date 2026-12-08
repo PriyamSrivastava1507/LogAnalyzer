@@ -18,6 +18,11 @@ public class MessageTemplateTests
     [InlineData("Trace 4bf92f3577b34da6a3ce929d0e0e4736 started", "Trace <hex> started")]
     [InlineData("User's order isn't ready", "User's order isn't ready")]
     [InlineData("Processed 12345678901234567 rows", "Processed <n> rows")]
+    [InlineData("Commit 3f2a9c1 deployed", "Commit <hex> deployed")]
+    [InlineData("Revert a94a8fe5ccb19ba61c4c0873d391e987982fbbd3 now", "Revert <hex> now")]
+    [InlineData("Item abcdef1 shipped", "Item <hex> shipped")]
+    [InlineData("The effaced record was removed", "The effaced record was removed")]
+    [InlineData("Took 1234567ms", "Took <n>ms")]
     public void Normalize_ReplacesVariableParts(string message, string expected)
     {
         Assert.Equal(expected, MessageTemplate.Normalize(message));

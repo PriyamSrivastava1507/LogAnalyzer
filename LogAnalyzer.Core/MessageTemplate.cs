@@ -16,7 +16,7 @@ public static partial class MessageTemplate
     [GeneratedRegex(@"\b\d{1,3}(?:\.\d{1,3}){3}\b")]
     private static partial Regex Ipv4Pattern();
 
-    [GeneratedRegex(@"\b(?:0[xX][0-9a-fA-F]+|(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{16,})\b")]
+    [GeneratedRegex(@"\b(?:0[xX][0-9a-fA-F]+|(?=[0-9a-fA-F]*\d)(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{7,})\b")]
     private static partial Regex HexPattern();
 
     [GeneratedRegex(@"\d+(?:\.\d+)?")]

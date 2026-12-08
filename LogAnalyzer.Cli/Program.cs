@@ -53,7 +53,7 @@ foreach (var (level, count) in singleEntry.CountBySelector(e => e.Level))
 
 Console.WriteLine();
 Console.WriteLine("Entries by Source (all files):");
-foreach (var (source, count) in allEntries.CountBySelector(e => e.Source))
+foreach (var (source, count) in allEntries.CountBySelector(e => e.Source, StringComparer.OrdinalIgnoreCase))
     Console.WriteLine($"  {source}: {count}");
 
 Console.WriteLine();
