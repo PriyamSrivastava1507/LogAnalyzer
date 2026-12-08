@@ -88,3 +88,11 @@ Console.WriteLine($"Single-pass summary of sample.log: {summary.Total} entries, 
 foreach (var (level, count) in summary.ByLevel.OrderByDescending(kv => kv.Value))
     Console.WriteLine($"  {level}: {count}");
 
+var templates = new ErrorTemplates();
+foreach (var entry in allEntries.AtLevel(LogLevel.Warn))
+    templates.Add(entry);
+
+Console.WriteLine();
+Console.WriteLine($"Top message templates, Warn and above ({templates.DistinctCount} distinct, {templates.Overflow} not tracked):");
+foreach (var t in templates.Top(10))
+    Console.WriteLine($"  {t.Count,6}x [{t.Source}] {t.Template}  ({ConsoleHelpers.Clock(t.FirstSeen)} to {ConsoleHelpers.Clock(t.LastSeen)})");

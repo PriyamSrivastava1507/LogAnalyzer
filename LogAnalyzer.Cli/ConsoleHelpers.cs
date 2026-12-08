@@ -13,6 +13,9 @@ public static class ConsoleHelpers
         _ => ConsoleColor.Gray
     };
 
+    public static string Clock(DateTimeOffset? time) =>
+        time?.ToString("HH:mm:ss") ?? "--:--:--";
+
     public static void PrintEntry(LogEntry entry, IReadOnlySet<string> criticalSources)
     {
         var lines = entry.Message.Split('\n');
